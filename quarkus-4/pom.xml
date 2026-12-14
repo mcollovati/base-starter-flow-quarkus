@@ -5,7 +5,7 @@
     <modelVersion>4.0.0</modelVersion>
 
     <groupId>org.acme</groupId>
-    <artifactId>base-starter-flow-quarkus</artifactId>
+    <artifactId>vaadin-25-5-quarkus-4</artifactId>
     <version>1.0-SNAPSHOT</version>
 
     <properties>
@@ -19,9 +19,11 @@
         <maven.compiler.parameters>true</maven.compiler.parameters>
         <failOnMissingWebXml>false</failOnMissingWebXml>
 
-        <vaadin.version>25.4.0-beta3</vaadin.version>
+        <vaadin.version>25.5-SNAPSHOT</vaadin.version>
+        <!-- Flow version; set it to a local build to test a Flow branch -->
+        <flow.version>25.5-SNAPSHOT</flow.version>
 
-        <quarkus.platform.version>4.0.1</quarkus.platform.version>
+        <quarkus.platform.version>4.0.2</quarkus.platform.version>
         <surefire-plugin.version>3.5.4</surefire-plugin.version>
 
     </properties>
@@ -30,6 +32,7 @@
         <repository>
             <id>vaadin-prereleases</id>
             <url>https://maven.vaadin.com/vaadin-prereleases</url>
+            <snapshots><enabled>true</enabled></snapshots>
         </repository>
     </repositories>
 
@@ -37,11 +40,20 @@
         <pluginRepository>
             <id>vaadin-prereleases</id>
             <url>https://maven.vaadin.com/vaadin-prereleases</url>
+            <snapshots><enabled>true</enabled></snapshots>
         </pluginRepository>
     </pluginRepositories>
 
     <dependencyManagement>
         <dependencies>
+            <!-- Before vaadin-bom, so that flow.version wins -->
+            <dependency>
+                <groupId>com.vaadin</groupId>
+                <artifactId>flow-bom</artifactId>
+                <type>pom</type>
+                <scope>import</scope>
+                <version>${flow.version}</version>
+            </dependency>
             <dependency>
                 <groupId>com.vaadin</groupId>
                 <artifactId>vaadin-bom</artifactId>
