@@ -18,9 +18,14 @@
 #   q-default-none q-default-off q-default-strict
 #   q-warn-none q-warn-off q-warn-strict
 #   q-strict-none q-strict-strict q-strict-off q-strict-warn
-#   q-old-sysprop   built strict, -Dvaadin.contentSecurityPolicy=strict
+#   q-old-sysprop   built strict, -Dvaadin.contentSecurityPolicy=strict: the
+#                   same value as the build
+#   q-old-mismatch  built strict, -Dvaadin.contentSecurityPolicy=off
+#   q-old-default   built without the setting (off),
+#                   -Dvaadin.contentSecurityPolicy=strict (a 25.4 setup)
 #   q-bogus-build   -Dvaadin.build.content-security-policy=bogus
 #   q-upper-build   -Dvaadin.build.content-security-policy=Strict
+#   q-caps-build    -Dvaadin.build.content-security-policy=STRICT
 # A line in application.properties instead (informational, also on 25.4):
 #   p-override      built warn, vaadin.contentSecurityPolicyOverride=strict
 #   p-old           vaadin.contentSecurityPolicy=strict
@@ -31,6 +36,9 @@
 #   d-build         vaadin.build.content-security-policy=strict in
 #                   application.properties: development mode ignores it
 #   d-old           -Dvaadin.contentSecurityPolicy=strict
+#   d-old-override  -Dvaadin.contentSecurityPolicy=off and the override strict
+# Every run also records the warning that a runtime value of
+# vaadin.contentSecurityPolicy has no effect, when there is one.
 # Native (needs GraalVM or Mandrel and a C toolchain):
 #   n-strict-none n-strict-off n-warn-none n-warn-strict
 #
@@ -64,9 +72,10 @@ O=-Dvaadin.contentSecurityPolicyOverride
 ALL_RUNS=(q-default-none q-default-off q-default-strict
     q-warn-none q-warn-off q-warn-strict
     q-strict-none q-strict-strict q-strict-off q-strict-warn
-    q-old-sysprop q-bogus-build q-upper-build
+    q-old-sysprop q-old-mismatch q-old-default
+    q-bogus-build q-upper-build q-caps-build
     p-override p-old p-typo
-    d-default d-override d-build d-old)
+    d-default d-override d-build d-old d-old-override)
 RUNS=("$@")
 [ ${#RUNS[@]} -eq 0 ] && RUNS=("${ALL_RUNS[@]}")
 
@@ -170,6 +179,10 @@ start_and_check() {
         RESULT[$run]="started, HTTP $status, header=$header${mode:+, $mode}${message:+; error: $message}"
     fi
     [ -n "$unknown" ] && RESULT[$run]="${RESULT[$run]}; warning: $unknown"
+    local copy
+    copy=$(grep -hoE "The 'contentSecurityPolicy' property is set to [^\"]{0,160}" "$log" | head -1)
+    [ -n "$copy" ] && [[ "$message" != *"$copy"* ]] \
+        && RESULT[$run]="${RESULT[$run]}; warning: $copy"
 }
 
 for run in "${RUNS[@]}"; do
@@ -179,9 +192,18 @@ for run in "${RUNS[@]}"; do
             build strict "$B=strict" || { RESULT[$run]="build failed"; continue; }
             start_and_check "$run" jar -Dvaadin.contentSecurityPolicy=strict
             ;;
-        q-bogus-build | q-upper-build)
+        q-old-mismatch)
+            build strict "$B=strict" || { RESULT[$run]="build failed"; continue; }
+            start_and_check "$run" jar -Dvaadin.contentSecurityPolicy=off
+            ;;
+        q-old-default)
+            build default || { RESULT[$run]="build failed"; continue; }
+            start_and_check "$run" jar -Dvaadin.contentSecurityPolicy=strict
+            ;;
+        q-bogus-build | q-upper-build | q-caps-build)
             value=bogus
             [ $run = q-upper-build ] && value=Strict
+            [ $run = q-caps-build ] && value=STRICT
             if build "$run" "$B=$value"; then
                 RESULT[$run]="build passed: build info $(build_info) [$(bundle_line "$LOGS/build-$run.log")]"
             else
@@ -235,6 +257,9 @@ for run in "${RUNS[@]}"; do
             ;;
         d-old)
             start_and_check "$run" dev -Dvaadin.contentSecurityPolicy=strict
+            ;;
+        d-old-override)
+            start_and_check "$run" dev -Dvaadin.contentSecurityPolicy=off "$O=strict"
             ;;
         d-build)
             add_prop "vaadin.build.content-security-policy=strict"

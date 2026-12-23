@@ -92,3 +92,24 @@ check stops at that reason. The Maven reproducer shows it
 (`js-definition-no-bundle` on `repro/csp-all` of
 mcollovati/skeleton-starter-flow-spring), and Quarkus uses the same build
 code; the build info shows that the Quarkus property reaches it.
+
+## Results (2026-12-23, vaadin/flow#28173 cfcd2ff181, after the review)
+
+New runs: `q-old-mismatch`, `q-old-default`, `q-caps-build`,
+`d-old-override`. All runs give the expected result.
+
+| Run | Result |
+|---|---|
+| `q-*` with a build setting and an override | the same as on b7dd17bdea |
+| `q-old-sysprop` | built `strict`, `-Dvaadin.contentSecurityPolicy=strict`: the same value as the build, runs `strict`, enforced (stopped on b7dd17bdea) |
+| `q-old-mismatch` | built `strict`, `-Dvaadin.contentSecurityPolicy=off`: stops; the message names the build value, the build setting and the override |
+| `q-old-default` | built without the setting, `-Dvaadin.contentSecurityPolicy=strict`: stops with the same message |
+| `q-bogus-build` | the build fails in Quarkus: `SRCFG00049: Cannot convert bogus to enum class com.vaadin.flow.server.ContentSecurityPolicyMode, allowed values: ...` (the setting is now `ContentSecurityPolicyMode`) |
+| `q-upper-build`, `q-caps-build` | `Strict` and `STRICT` are accepted: build info `strict` |
+| `d-old` | runs `off`; a warning says the value has no effect in development mode and names the override (stopped on b7dd17bdea) |
+| `d-old-override` | `-Dvaadin.contentSecurityPolicy=off` and the override `strict`: runs `strict`, report-only, with the warning |
+| `n-strict-off`, `n-warn-strict` (native) | the same as on b7dd17bdea |
+| `p-*` | the same as on b7dd17bdea |
+
+Builds for `off` now show "A production mode bundle build is not needed",
+also on Quarkus.
