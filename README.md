@@ -8,6 +8,9 @@ Checks if the Vaadin 25.5 Quarkus extension, which is built against Quarkus
 | [`quarkus-3`](quarkus-3) | `25.5-SNAPSHOT` | 3.40.2  |
 | [`quarkus-4`](quarkus-4) | `25.5-SNAPSHOT` | 4.0.2   |
 
+The [`csp-mode`](csp-mode) folder has the cases of the Content Security
+Policy mode (vaadin/flow#28172, #28173) on Quarkus 3.
+
 The two applications are the same except for the Quarkus version. They come
 from `vaadin/base-starter-flow-quarkus` (branch `v25`):
 
